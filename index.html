@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>產品市場策略決策飛行模擬器 | TONY STUDIO</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f3f4f6; }
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        
+        /* Animation utilities */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icons Collection (SVG) ---
+        // Updated to accept props (like className for animation)
+        const Icons = {
+            Brain: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            BookOpen: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Briefcase: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
+            Building2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>,
+            Tag: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94 .94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>,
+            BookTemplate: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Gavel: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>,
+            XCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>,
+            Sparkles: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 5h4"/></svg>,
+            RefreshCw: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>,
+            Crown: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>,
+            Milk: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2h8"/><path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"/><path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/></svg>,
+            Magnet: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.35a2.14 2.14 0 0 0-3-3.06L6 15Z"/></svg>,
+            Trash2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>,
+            Lock: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+            Scale: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92.96-3 .96s-2.13-.31-3-.96Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92.96-3 .96s-2.13-.31-3-.96Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>,
+            Printer: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>,
+            DollarSign: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+            Target: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+            Zap: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Edit3: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>,
+            Settings: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.39a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+            Link: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>,
+            Users: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+            PieChart: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>,
+            FileText: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>,
+            Award: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>,
+            AlertTriangle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>,
+            ShieldAlert: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+            CheckCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+            History: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        };
+
+        const BRAND_PRESETS = [
+            {
+                id: 'resort',
+                name: '涵碧序',
+                industry: '高端旅宿／文化度假',
+                positioning: '靜謐、儀式感、不可被複製的生活高度。「我們寧願空房，也不折損高度。」',
+                noGoZones: [
+                '不參與價格比價平台的即時殺價',
+                '不以「限時促銷、買一送一」作為主訴求',
+                '不與中低價位旅宿進行同場價格競爭',
+                '不犧牲體驗完整度換取入住率'
+                ]
+            },
+            {
+                id: 'consultant',
+                name: '霓光顧問',
+                industry: '顧問／企業策略／AI 導入',
+                positioning: '為複雜問題負責，而非交付簡報。「我們賣的是判斷力，不是人力時數。」',
+                noGoZones: [
+                '不報「單純執行型」低價專案',
+                '不與報價低於市場底價 50% 的顧問競標',
+                '不拆解核心方法論單點販售',
+                '不以工時作為主要報價依據'
+                ]
+            },
+            {
+                id: 'design',
+                name: '極簡制研所',
+                industry: '設計選品／生活風格品牌',
+                positioning: '克制，是最高級的奢侈。「我們不是少，而是剛剛好。」',
+                noGoZones: [
+                '不進入大量折扣型電商平台',
+                '不推出為了降價而簡化的副線產品',
+                '不追逐流行色或短期爆款',
+                '不用價格作為主視覺溝通'
+                ]
+            },
+            {
+                id: 'tcm',
+                name: '守正藥膳堂',
+                industry: '中醫藥／藥膳／健康服務',
+                positioning: '療效、信任與時間的累積。「慢，是我們對身體的尊重。」',
+                noGoZones: [
+                '不宣稱速效、奇效、保證療效',
+                '不參與直播叫賣式價格戰',
+                '不推出無法溯源的低價藥材',
+                '不為了銷量犧牲醫囑原則'
+                ]
+            },
+            {
+                id: 'b2b',
+                name: '鋼策工坊',
+                industry: '工業製造／B2B 解決方案',
+                positioning: '穩定交付，比低價更重要。「我們的產品，必須撐得住事故現場。」',
+                noGoZones: [
+                '不接低於安全利潤的急單',
+                '不因競標而壓縮品質與測試流程',
+                '不承諾未經驗證的交期',
+                '不為搶單犧牲長期客戶產能'
+                ]
+            }
+        ];
+
+        const Module4PricingSim = () => {
+            const [apiKey, setApiKey] = useState('');
+            const [model, setModel] = useState('gemini-2.5-pro'); // 更新為更進階的模型
+            const [mode, setMode] = useState('teaching'); 
+            const [loading, setLoading] = useState(false);
+            const [simulationResult, setSimulationResult] = useState(null);
+            const [error, setError] = useState('');
+
+            // 0. Brand & Industry State
+            const [brandInfo, setBrandInfo] = useState({
+                name: '',
+                industry: '',
+                positioning: '' 
+            });
+            const [noGoZones, setNoGoZones] = useState([
+                { id: 1, text: '', active: true },
+                { id: 2, text: '', active: true }
+            ]);
+            const [isBrandAnalyzing, setIsBrandAnalyzing] = useState(false);
+
+            // 1. Scenario State
+            const [scenarioType, setScenarioType] = useState('competitor'); 
+            const [scenarioDescription, setScenarioDescription] = useState(''); 
+            const [scenarioTension, setScenarioTension] = useState(''); 
+            const [isGeneratingScenario, setIsGeneratingScenario] = useState(false);
+
+            // 2. Base Conditions
+            const [baseConditions, setBaseConditions] = useState({
+                productRole: 'cash_cow', 
+                productType: '',
+                currentPrice: '', 
+                currentOccupancyOrSales: '', 
+                currentChannelMix: '',
+                timePeriod: 'Q4 旺季前夕'
+            });
+
+            // 3. Strategies
+            const [strategies, setStrategies] = useState([
+                {
+                id: 1,
+                name: '策略 A：保守防禦',
+                priceChange: '不變',
+                promotionType: '加值不降價',
+                channelFocus: '自有通路',
+                notes: '' 
+                },
+                {
+                id: 2,
+                name: '策略 B：激進進攻',
+                priceChange: '-10%',
+                promotionType: '限時折扣',
+                channelFocus: '全通路',
+                notes: ''
+                },
+                {
+                id: 3,
+                name: '策略 C：創新轉型',
+                priceChange: '+5%',
+                promotionType: '新品組合',
+                channelFocus: '特定社群',
+                notes: ''
+                }
+            ]);
+
+            const [generatingStrategies, setGeneratingStrategies] = useState(false);
+            const [optimizingStrategyId, setOptimizingStrategyId] = useState(null); 
+            
+            const [decisionAnalysis, setDecisionAnalysis] = useState(null);
+            const [boardDecision, setBoardDecision] = useState(null); 
+
+            // --- Helper: Clean and Parse JSON ---
+            const cleanAndParseJSON = (str) => {
+                let cleanStr = str.replace(/```json/g, '').replace(/```/g, '');
+                const firstOpenBrace = cleanStr.indexOf('{');
+                const firstOpenBracket = cleanStr.indexOf('[');
+                let startIndex = -1;
+                
+                if (firstOpenBrace !== -1 && firstOpenBracket !== -1) {
+                    startIndex = Math.min(firstOpenBrace, firstOpenBracket);
+                } else if (firstOpenBrace !== -1) {
+                    startIndex = firstOpenBrace;
+                } else {
+                    startIndex = firstOpenBracket;
+                }
+
+                if (startIndex !== -1) {
+                    const lastCloseBrace = cleanStr.lastIndexOf('}');
+                    const lastCloseBracket = cleanStr.lastIndexOf(']');
+                    let endIndex = Math.max(lastCloseBrace, lastCloseBracket);
+                    
+                    if (endIndex !== -1 && endIndex > startIndex) {
+                        cleanStr = cleanStr.substring(startIndex, endIndex + 1);
+                    }
+                }
+
+                cleanStr = cleanStr.trim();
+
+                try {
+                    return JSON.parse(cleanStr);
+                } catch (e) {
+                    console.warn("Initial JSON parse failed, attempting to sanitize...", e);
+                    try {
+                        const sanitized = cleanStr.replace(/[\n\r\t]/g, " ");
+                        return JSON.parse(sanitized);
+                    } catch (e2) {
+                        console.error("Sanitized JSON parse failed", e2);
+                        throw new Error("AI 回傳資料格式異常，請稍後再試。");
+                    }
+                }
+            };
+
+            const getIndustryContext = (industryStr) => {
+                const ind = industryStr || "";
+                if (ind.includes("旅宿") || ind.includes("飯店") || ind.includes("民宿") || ind.includes("度假")) {
+                    return {
+                        roleTitle: "國際飯店集團營收管理總監 (Cluster Director of Revenue)",
+                        expertise: "專精於 RevPAR, ADR, OTA 渠道管理與動態定價。",
+                        jargon: "請多使用旅宿業術語 (如 RevPAR, ADR, Occupancy, Parity)。",
+                        boardRoles: { cfo: "財務長 (GOP/現金流)", cmo: "品牌行銷長 (忠誠度/溢價)", sales: "業務總監 (團客/平日)" }
+                    };
+                }
+                if (ind.includes("零售") || ind.includes("設計") || ind.includes("選品") || ind.includes("電商") || ind.includes("服飾")) {
+                    return {
+                        roleTitle: "資深零售品牌操盤手 (Retail Brand Director)",
+                        expertise: "專精於 SKU 管理、庫存週轉、GMROI 與客單價 (ASP)。",
+                        jargon: "請多使用零售業術語 (如 週轉率, 坪效, 提袋率, 庫存水位)。",
+                        boardRoles: { cfo: "財務長 (庫存折舊/現金)", cmo: "品牌總監 (調性/黏著度)", sales: "通路營運長 (業績/轉換率)" }
+                    };
+                }
+                if (ind.includes("製造") || ind.includes("B2B") || ind.includes("工業") || ind.includes("代工")) {
+                    return {
+                        roleTitle: "工業供應鏈與策略顧問 (Supply Chain Strategy Consultant)",
+                        expertise: "專精於長約談判、產能利用率、BOM 表成本與關鍵客戶。",
+                        jargon: "請多使用 B2B 術語 (如 SLA, 交期, 產能, 良率, 供應鏈風險)。",
+                        boardRoles: { cfo: "財務長 (毛利/應收帳款)", cmo: "策略行銷長 (產業地位)", sales: "業務副總 (掉單風險/市佔)" }
+                    };
+                }
+                if (ind.includes("顧問") || ind.includes("服務") || ind.includes("醫") || ind.includes("教育")) {
+                    return {
+                        roleTitle: "專業服務事務所資深合夥人 (Senior Partner)",
+                        expertise: "專精於人效管理、知識資產定價、信任度與 Billable Hours。",
+                        jargon: "請多使用專業服務術語 (如 信任溢價, 交付品質, 專業倫理)。",
+                        boardRoles: { cfo: "財務長 (利潤/回收)", cmo: "品牌合夥人 (聲譽/口碑)", sales: "業務合夥人 (案源/成交)" }
+                    };
+                }
+                return {
+                    roleTitle: "全球頂尖管理顧問 (McKinsey/BCG Level)",
+                    expertise: "專精於商業模式分析、競爭策略與損益結構優化。",
+                    jargon: "請使用專業且犀利的商業分析語言。",
+                    boardRoles: { cfo: "CFO (財務長)", cmo: "CMO (行銷長)", sales: "Sales VP (業務副總)" }
+                };
+            };
+
+            const handleBrandChange = (e) => {
+                const { name, value } = e.target;
+                setBrandInfo(prev => ({ ...prev, [name]: value }));
+            };
+
+            const handleNoGoChange = (id, value) => {
+                setNoGoZones(prev => prev.map(zone => zone.id === id ? { ...zone, text: value } : zone));
+            };
+
+            const addNoGoZone = () => {
+                setNoGoZones(prev => [...prev, { id: Date.now(), text: '', active: true }]);
+            };
+
+            const removeNoGoZone = (id) => {
+                setNoGoZones(prev => prev.filter(zone => zone.id !== id));
+            };
+
+            const handlePresetSelect = (e) => {
+                const presetId = e.target.value;
+                if (!presetId) return;
+                const preset = BRAND_PRESETS.find(p => p.id === presetId);
+                if (preset) {
+                    setBrandInfo({ name: preset.name, industry: preset.industry, positioning: preset.positioning });
+                    setNoGoZones(preset.noGoZones.map((text, idx) => ({ id: Date.now() + idx, text: text, active: true })));
+                }
+            };
+
+            const handleBaseChange = (e) => {
+                const { name, value } = e.target;
+                setBaseConditions(prev => ({ ...prev, [name]: value }));
+            };
+            
+            const handleRoleSelect = (role) => {
+                const ind = brandInfo.industry || "";
+                const isHotel = ind.includes("旅宿") || ind.includes("飯店") || ind.includes("民宿") || ind.includes("度假");
+                const isRetail = ind.includes("零售") || ind.includes("設計") || ind.includes("選品") || ind.includes("電商");
+                const isB2B = ind.includes("製造") || ind.includes("B2B") || ind.includes("工業");
+                
+                let defaults = { productType: '', currentPrice: '', currentOccupancyOrSales: '', currentChannelMix: '' };
+
+                if (role === 'flagship') {
+                    if (isHotel) defaults = { productType: '總統套房 / 獨棟 Villa', currentPrice: '28000', currentOccupancyOrSales: '住房率 45%', currentChannelMix: '官網 90%, OTA 10%' };
+                    else if (isRetail) defaults = { productType: '年度設計師聯名款', currentPrice: '8800', currentOccupancyOrSales: '限量 500 件', currentChannelMix: '品牌旗艦店 100%' };
+                    else if (isB2B) defaults = { productType: '新一代高精密機台', currentPrice: '5000000', currentOccupancyOrSales: '年銷 20 台', currentChannelMix: '直銷團隊' };
+                    else defaults = { productType: '企業全案策略規劃', currentPrice: '1500000', currentOccupancyOrSales: '年接案 3-5 件', currentChannelMix: '高層轉介 100%' };
+                } else if (role === 'cash_cow') {
+                    if (isHotel) defaults = { productType: '標準雙人海景房', currentPrice: '6800', currentOccupancyOrSales: '住房率 75%', currentChannelMix: 'OTA 60%, 官網 40%' };
+                    else if (isRetail) defaults = { productType: '經典基本款 T-shirt', currentPrice: '1200', currentOccupancyOrSales: '月銷 2000 件', currentChannelMix: '電商 50%, 門市 50%' };
+                    else if (isB2B) defaults = { productType: '標準規格零組件', currentPrice: '500', currentOccupancyOrSales: '月出貨 50k', currentChannelMix: '代理商 70%' };
+                    else defaults = { productType: '年度顧問諮詢約', currentPrice: '120000', currentOccupancyOrSales: '月費制', currentChannelMix: '長期合約' };
+                } else if (role === 'traffic') {
+                    if (isHotel) defaults = { productType: '平日下午茶套餐', currentPrice: '880', currentOccupancyOrSales: '每日 100 組', currentChannelMix: '團購網 30%, 現場 70%' };
+                    else if (isRetail) defaults = { productType: '品牌 LOGO 帆布袋', currentPrice: '390', currentOccupancyOrSales: '加購率 40%', currentChannelMix: '結帳櫃檯' };
+                    else if (isB2B) defaults = { productType: '樣品測試/試用包', currentPrice: '免費/工本費', currentOccupancyOrSales: '每月 50 家', currentChannelMix: '展會/官網' };
+                    else defaults = { productType: '2小時企業內訓體驗', currentPrice: '免費 / 車馬費', currentOccupancyOrSales: '每月 2 場', currentChannelMix: '業務開發' };
+                } else if (role === 'distress') {
+                    if (isHotel) defaults = { productType: '平日晚鳥空房 (Standard)', currentPrice: '3500', currentOccupancyOrSales: '剩餘 15 間/日', currentChannelMix: 'OTA Last Minute' };
+                    else if (isRetail) defaults = { productType: '過季/微瑕疵福利品', currentPrice: '590', currentOccupancyOrSales: '庫存 300 件', currentChannelMix: '特賣會 / Outlet' };
+                    else if (isB2B) defaults = { productType: '舊規格庫存料件', currentPrice: '成本價出清', currentOccupancyOrSales: '庫存 20k', currentChannelMix: '現貨市場' };
+                    else defaults = { productType: '閒置人力工時', currentPrice: '專案價 6 折', currentOccupancyOrSales: '需填補 200 小時', currentChannelMix: '外包網' };
+                }
+
+                setBaseConditions(prev => ({ ...prev, productRole: role, ...defaults }));
+            };
+
+            const handleStrategyChange = (index, field, value) => {
+                const newStrategies = [...strategies];
+                newStrategies[index][field] = value;
+                setStrategies(newStrategies);
+            };
+
+            const renderMetric = (value) => {
+                if (value === null || value === undefined) return 'N/A';
+                if (typeof value === 'object') return JSON.stringify(value);
+                return value;
+            };
+
+            const handleOptimizeStrategy = async (index) => {
+                if (!apiKey) { alert('⚠️ 請先輸入 API Key 才能使用 AI 戰略顧問！'); return; }
+                setOptimizingStrategyId(index);
+                const strategy = strategies[index];
+                const persona = getIndustryContext(brandInfo.industry);
+                const roleMapping = { 'flagship': '品牌旗艦', 'cash_cow': '現金流主力', 'traffic': '引流帶路雞', 'distress': '庫存清倉' };
+
+                const prompt = `角色：${persona.roleTitle}。任務：為使用者的【產品市場策略】撰寫一份深度的「戰略意圖」。請使用專業的 ${brandInfo.industry} 術語 (${persona.jargon})。[情境] 品牌：${brandInfo.name}, 戰場兩難：${scenarioTension}, 產品角色：${roleMapping[baseConditions.productRole]}。[戰術] 策略：${strategy.name}, 價格：${strategy.priceChange}, 配套：${strategy.promotionType}, 通路：${strategy.channelFocus}。請生成一段約 80-100 字的繁體中文論述，解釋為什麼這個組合能解決兩難？邏輯支撐是什麼？不要條列式。`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "text/plain" } })
+                    });
+                    const data = await response.json();
+                    const text = data.candidates[0].content.parts[0].text.trim();
+                    const newStrategies = [...strategies];
+                    newStrategies[index].notes = text;
+                    setStrategies(newStrategies);
+                } catch (err) { alert('AI 顧問連線失敗: ' + err.message); } finally { setOptimizingStrategyId(null); }
+            };
+
+            const analyzeBrandContext = async () => {
+                if (!apiKey) { alert('⚠️ 請先輸入 API Key！'); return; }
+                if (!brandInfo.name || !brandInfo.industry) { alert('請輸入品牌名稱與產業類別'); return; }
+                setIsBrandAnalyzing(true);
+                const persona = getIndustryContext(brandInfo.industry);
+                const prompt = `角色：${persona.roleTitle}。任務：自動推斷模擬參數。品牌：${brandInfo.name}, 產業：${brandInfo.industry}。請推斷以下 JSON：productType (典型主力產品), currentPrice (純數字), currentOccupancyOrSales, currentChannelMix, positioning (定位), recommended_nogo_zones (2條品牌禁區 array)。Output JSON format ONLY.`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+                    });
+                    const data = await response.json();
+                    const result = cleanAndParseJSON(data.candidates[0].content.parts[0].text);
+                    setBaseConditions(prev => ({ ...prev, productType: result.productType, currentPrice: result.currentPrice, currentOccupancyOrSales: result.currentOccupancyOrSales, currentChannelMix: result.currentChannelMix }));
+                    if (!brandInfo.positioning) setBrandInfo(prev => ({ ...prev, positioning: result.positioning }));
+                    if (noGoZones.length === 0 || (noGoZones.length === 2 && noGoZones[0].text === '')) {
+                        if (result.recommended_nogo_zones && Array.isArray(result.recommended_nogo_zones)) {
+                            setNoGoZones(result.recommended_nogo_zones.map((text, idx) => ({ id: idx, text: text, active: true })));
+                        }
+                    }
+                } catch (err) { console.error(err); alert('產業分析失敗，請檢查 API Key 或手動輸入'); } finally { setIsBrandAnalyzing(false); }
+            };
+
+            const generateScenarioContext = async (type) => {
+                if (!apiKey) { alert('⚠️ 請先輸入 API Key！'); return; }
+                setIsGeneratingScenario(true);
+                setScenarioType(type);
+                const persona = getIndustryContext(brandInfo.industry);
+                const roleMapping = { 'flagship': '品牌旗艦', 'cash_cow': '現金流主力', 'traffic': '引流帶路雞', 'distress': '庫存清倉' };
+                const typeMapping = { 'competitor': '強勢競品價格戰', 'seasonality': '季節性波動', 'promotion': '通路促銷壓力', 'crisis': '公關危機', 'new_product': '新品上市' };
+                const prompt = `角色：${persona.roleTitle}。任務：生成具有「強烈決策張力」的戰場情境。品牌：${brandInfo.name}, 產品角色：${roleMapping[baseConditions.productRole]}, 挑戰：${typeMapping[type]}, 標的：${baseConditions.productType} ($${baseConditions.currentPrice})。Output JSON: { "description": "100字情境", "dilemma": "一句話核心兩難", "urgency_score": "高/中/低" }`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+                    });
+                    const data = await response.json();
+                    const result = cleanAndParseJSON(data.candidates[0].content.parts[0].text);
+                    setScenarioDescription(result.description || '');
+                    setScenarioTension(result.dilemma || '');
+                } catch (err) { console.error('Scenario generation failed:', err); } finally { setIsGeneratingScenario(false); }
+            };
+
+            const handleAiBrainstorm = async () => {
+                if (!apiKey) return;
+                setGeneratingStrategies(true);
+                const persona = getIndustryContext(brandInfo.industry);
+                const roleMapping = { 'flagship': '品牌旗艦', 'cash_cow': '現金流主力', 'traffic': '引流帶路雞', 'distress': '庫存清倉' };
+                const prompt = `角色：${persona.roleTitle}。任務：發想 3 個【產品市場策略】。品牌：${brandInfo.name}, 產品角色：${roleMapping[baseConditions.productRole]}, 禁區：${noGoZones.map(z => z.text).join(', ')}, 兩難：${scenarioTension}。Output JSON Array: [{ "name", "priceChange", "promotionType", "channelFocus", "notes" }, ...]`;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+                    });
+                    const data = await response.json();
+                    const newStrategies = cleanAndParseJSON(data.candidates[0].content.parts[0].text);
+                    const mappedStrategies = newStrategies.map((s, idx) => ({ id: idx + 1, name: s.name, priceChange: s.priceChange, promotionType: s.promotionType, channelFocus: s.channelFocus, notes: s.notes }));
+                    setStrategies(mappedStrategies);
+                } catch (err) { alert('策略發想失敗: ' + err.message); } finally { setGeneratingStrategies(false); }
+            };
+
+            const exportStrategyDraft = () => {
+                const safeText = (text) => text ? text : 'N/A';
+                const htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset="utf-8"><title>策略提案草案</title></head><body style="font-family: 'Microsoft JhengHei', sans-serif;"><h1 style="color: #333; border-bottom: 2px solid #333;">產品市場策略提案草案</h1><div style="background-color: #f5f5f5; padding: 15px; margin-bottom: 20px;"><p><strong>品牌：</strong>${safeText(brandInfo.name)}</p><p><strong>產品角色：</strong>${safeText(baseConditions.productRole)}</p><p><strong>戰場兩難：</strong>${safeText(scenarioTension)}</p></div>${strategies.map((s, idx) => `<div style="border: 1px solid #ccc; padding: 15px; margin-bottom: 15px;"><h3>Plan ${String.fromCharCode(65+idx)}: ${safeText(s.name)}</h3><p><strong>價格：</strong>${safeText(s.priceChange)} | <strong>配套：</strong>${safeText(s.promotionType)} | <strong>通路：</strong>${safeText(s.channelFocus)}</p><p><strong>戰略意圖：</strong>${safeText(s.notes)}</p></div>`).join('')}</body></html>`;
+                const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `策略提案草案_${new Date().toISOString().slice(0,10)}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+
+            const runSimulation = async () => {
+                if (!apiKey) { alert('請先輸入 API Key'); return; }
+                setLoading(true); setError(''); setSimulationResult(null); setDecisionAnalysis(null); setBoardDecision(null);
+                const persona = getIndustryContext(brandInfo.industry);
+                const roleMapping = { 'flagship': '品牌旗艦', 'cash_cow': '現金流主力', 'traffic': '引流帶路雞', 'distress': '庫存清倉' };
+                const systemPrompt = `# Role: ${brandInfo.industry} 產業決策董事會。\n# Task: 評估 3 個策略，選出 Winner。\n# Context: 品牌 ${brandInfo.name}, 角色 ${roleMapping[baseConditions.productRole]}, 禁區 ${noGoZones.map(z=>z.text).join(';')}, 兩難 ${scenarioTension}, 標的 ${baseConditions.productType} ($${baseConditions.currentPrice})。\n# Output JSON: { "strategy_comparison": [{ "id", "strategy_name", "is_veto", "veto_reason", "board_debate": { "cfo_view", "cmo_view", "sales_view" }, "financial_projection": { "revenue", "profit" }, "final_verdict" }], "winning_decision": { "winner_id", "reason", "risk_mitigation" }, "decision_dna_analysis": { "archetype", "blind_spot", "advice" } }`;
+                const userPrompt = JSON.stringify({ strategies: strategies });
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt + "\n\nUser Input:\n" + userPrompt }] }], generationConfig: { responseMimeType: "application/json" } })
+                    });
+                    const data = await response.json();
+                    const parsedResult = cleanAndParseJSON(data.candidates[0].content.parts[0].text);
+                    if (parsedResult.decision_dna_analysis) setDecisionAnalysis(parsedResult.decision_dna_analysis);
+                    if (parsedResult.winning_decision) setBoardDecision(parsedResult.winning_decision);
+                    if (parsedResult.strategy_comparison) setSimulationResult({ ...parsedResult, strategy_comparison: parsedResult.strategy_comparison.map((item, idx) => ({ ...item, id: idx + 1 })) });
+                } catch (err) { console.error(err); setError('模擬發生錯誤：' + err.message); } finally { setLoading(false); }
+            };
+
+            const exportReport = () => {
+                if (!simulationResult) return;
+                const safeText = (text) => text ? text : 'N/A';
+                const persona = getIndustryContext(brandInfo.industry);
+                const winner = simulationResult.strategy_comparison.find(s => s.id === boardDecision?.winner_id);
+                const htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset="utf-8"><title>決策報告</title></head><body><h1>產品市場策略決策報告 (Final Verdict)</h1><p><strong>品牌：</strong>${safeText(brandInfo.name)}</p><p><strong>戰場兩難：</strong>${safeText(scenarioTension)}</p><div style="background-color: #dcfce7; padding: 20px; border: 2px solid #22c55e;"><h2 style="color: #166534;">🏆 董事會首選：${safeText(winner?.strategy_name)}</h2><p><strong>勝出理由：</strong>${safeText(boardDecision?.reason)}</p><p><strong>執行風控：</strong>${safeText(boardDecision?.risk_mitigation)}</p></div><hr/><h2>各方案評估</h2>${simulationResult.strategy_comparison.map(s => `<h3>${safeText(s.strategy_name)} ${s.is_veto ? '(🔴 VETO)' : ''} ${s.id === boardDecision?.winner_id ? '(✅ WINNER)' : ''}</h3>${s.is_veto ? `<p style="color:red;"><strong>違憲否決：</strong>${safeText(s.veto_reason)}</p>` : ''}<ul><li><strong>${persona.boardRoles.cfo}：</strong>${safeText(s.board_debate?.cfo_view)}</li><li><strong>${persona.boardRoles.cmo}：</strong>${safeText(s.board_debate?.cmo_view)}</li><li><strong>${persona.boardRoles.sales}：</strong>${safeText(s.board_debate?.sales_view)}</li></ul><p><strong>評語：</strong>${safeText(s.final_verdict)}</p>`).join('')}</body></html>`;
+                const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `策略決策報告_${new Date().toISOString().slice(0,10)}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20">
+                    {/* Header */}
+                    <header className="bg-indigo-900 text-white shadow-xl sticky top-0 z-50 border-b border-indigo-700">
+                        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div className="flex items-center space-x-3">
+                                <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" className="h-12 w-auto mr-3 rounded-lg bg-white/10 p-1 backdrop-blur-sm" />
+                                <div>
+                                    <h1 className="text-xl font-bold tracking-tight">產品市場策略決策飛行模擬器</h1>
+                                    <p className="text-xs text-indigo-300">TONY STUDIO Strategy Flight Simulator (Universal Ver.)</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                                <span className="text-xs text-indigo-300 bg-indigo-800 px-2 py-1 rounded">教學/實戰模式</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+                        {/* Intro Section */}
+                        <section className="bg-gradient-to-r from-slate-900 to-indigo-950 rounded-2xl shadow-xl border border-gray-700 overflow-hidden text-white relative">
+                            <div className="p-8 relative z-10">
+                                <h2 className="text-3xl font-bold mb-4">「跨產業通用版：決策飛行模擬器」</h2>
+                                <p className="text-indigo-200 text-lg leading-relaxed max-w-4xl">
+                                    這是您的<span className="text-white font-bold">產品市場策略決策中樞</span>。
+                                    無論您身處旅宿、零售、製造或是專業服務業，AI 將自動切換為該領域的頂尖顧問。
+                                    請先定義<span className="text-yellow-300 font-bold">戰略角色</span>與<span className="text-red-300 font-bold">品牌禁區</span>，在模擬中預演戰場，避免在真實世界墜毀。
+                                </p>
+                            </div>
+                        </section>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* LEFT: Inputs */}
+                            <div className="lg:col-span-8 space-y-8">
+                                {/* Step 0: Brand Anchor */}
+                                <section className="bg-white p-6 rounded-xl shadow-lg border-l-4 border-indigo-600 relative group transition-all">
+                                    <div className="flex flex-col md:flex-row justify-between items-start mb-6 gap-4">
+                                        <h3 className="text-xl font-bold text-indigo-900 flex items-center">
+                                            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-indigo-600 text-white mr-3 text-sm font-bold">0</span>
+                                            品牌定錨與憲法 (Anchor & No-Go)
+                                        </h3>
+                                        <div className="flex items-center">
+                                            <Icons.BookTemplate />
+                                            <select onChange={handlePresetSelect} className="ml-2 text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 bg-indigo-50 text-indigo-700 font-medium p-1">
+                                                <option value="">-- 載入經典範本 --</option>
+                                                {BRAND_PRESETS.map(p => <option key={p.id} value={p.id}>{p.name} ({p.industry})</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-11 mb-6">
+                                        <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">品牌名稱</label><input type="text" name="name" value={brandInfo.name} onChange={handleBrandChange} placeholder="e.g. 涵碧樓" className="w-full rounded-md border-gray-300 border p-2 text-sm" /></div>
+                                        <div><label className="block text-xs font-bold text-gray-500 uppercase mb-1">產業類別</label><input type="text" name="industry" value={brandInfo.industry} onChange={handleBrandChange} placeholder="e.g. 高端渡假飯店" className="w-full rounded-md border-gray-300 border p-2 text-sm" /></div>
+                                        <div className="md:col-span-2"><label className="block text-xs font-bold text-gray-500 uppercase mb-1">品牌定位 / 價值主張</label><textarea name="positioning" value={brandInfo.positioning} onChange={handleBrandChange} placeholder="請描述品牌的核心價值..." rows="2" className="w-full rounded-md border-gray-300 border p-2 text-sm resize-none" /></div>
+                                    </div>
+                                    <div className="ml-11 bg-red-50 p-4 rounded-lg border border-red-100">
+                                        <div className="flex items-center mb-2"><Icons.Gavel /><label className="ml-2 text-sm font-bold text-red-800 uppercase">品牌禁區 (No-Go Zones) - 絕對紅線</label></div>
+                                        <p className="text-xs text-red-600 mb-3">請定義這個品牌「絕對不能做」的事。AI 若發現策略觸犯紅線，將直接否決。</p>
+                                        {noGoZones.map((zone, idx) => (
+                                            <div key={zone.id} className="flex items-center mb-2">
+                                                <span className="text-red-400 font-bold mr-2">{idx + 1}.</span>
+                                                <input type="text" value={zone.text} onChange={(e) => handleNoGoChange(zone.id, e.target.value)} placeholder="例如：絕不降價超過 10%" className="flex-1 rounded border-red-200 border p-1.5 text-sm focus:ring-red-500" />
+                                                {noGoZones.length > 1 && <button onClick={() => removeNoGoZone(zone.id)} className="ml-2 text-gray-400 hover:text-red-500"><Icons.XCircle /></button>}
+                                            </div>
+                                        ))}
+                                        <button onClick={addNoGoZone} className="text-xs text-red-600 font-bold hover:underline">+ 新增紅線</button>
+                                    </div>
+                                    <div className="mt-4 ml-11"><button onClick={analyzeBrandContext} disabled={isBrandAnalyzing} className="w-full flex items-center justify-center px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 font-bold text-sm">{isBrandAnalyzing ? <><Icons.RefreshCw className="animate-spin w-4 h-4 mr-2"/> AI 正在建立品牌憲法...</> : <><Icons.Sparkles className="w-4 h-4 mr-2"/> ✨ AI 產業初始化 (自動帶入預設值)</>}</button></div>
+                                </section>
+
+                                {/* Step 1: Strategic Target */}
+                                <section className={`bg-white p-6 rounded-xl shadow-sm border border-gray-200 relative ${!brandInfo.positioning ? 'opacity-60' : ''}`}>
+                                    <div className="flex justify-between items-start mb-4"><h3 className="text-lg font-bold text-gray-900 flex items-center"><span className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-200 text-gray-700 mr-3 text-sm font-bold">1</span>策略標的與角色 (Target & Role)</h3></div>
+                                    <div className="ml-11 mb-6">
+                                        <label className="block text-xs font-bold text-indigo-600 uppercase tracking-wider mb-3">📍 選擇產品的戰略角色 (這將決定 AI 評估的標準)</label>
+                                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                            <button onClick={() => handleRoleSelect('flagship')} className={`p-3 rounded-lg border text-left transition-all ${baseConditions.productRole === 'flagship' ? 'bg-purple-50 border-purple-500 ring-1 ring-purple-500' : 'bg-white border-gray-200 hover:border-purple-300'}`}><Icons.Crown /><div className="text-sm font-bold text-gray-900">旗艦形象</div><div className="text-xs text-gray-500 mt-1">品牌至上，毛利優先</div></button>
+                                            <button onClick={() => handleRoleSelect('cash_cow')} className={`p-3 rounded-lg border text-left transition-all ${baseConditions.productRole === 'cash_cow' ? 'bg-green-50 border-green-500 ring-1 ring-green-500' : 'bg-white border-gray-200 hover:border-green-300'}`}><Icons.Milk /><div className="text-sm font-bold text-gray-900">現金牛</div><div className="text-xs text-gray-500 mt-1">穩定營收，利潤平衡</div></button>
+                                            <button onClick={() => handleRoleSelect('traffic')} className={`p-3 rounded-lg border text-left transition-all ${baseConditions.productRole === 'traffic' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'bg-white border-gray-200 hover:border-blue-300'}`}><Icons.Magnet /><div className="text-sm font-bold text-gray-900">帶路雞</div><div className="text-xs text-gray-500 mt-1">犧牲毛利，賺取流量</div></button>
+                                            <button onClick={() => handleRoleSelect('distress')} className={`p-3 rounded-lg border text-left transition-all ${baseConditions.productRole === 'distress' ? 'bg-red-50 border-red-500 ring-1 ring-red-500' : 'bg-white border-gray-200 hover:border-red-300'}`}><Icons.Trash2 /><div className="text-sm font-bold text-gray-900">庫存出清</div><div className="text-xs text-gray-500 mt-1">變現第一，不計形象</div></button>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 ml-11">
+                                        <div className="md:col-span-2"><label className="block text-xs font-bold text-gray-500 uppercase mb-1">標的物名稱</label><input type="text" name="productType" value={baseConditions.productType} onChange={handleBaseChange} className="w-full rounded-md border-gray-300 border p-2 text-sm bg-gray-50 font-medium" placeholder="例如：iPhone 16 Pro..." /></div>
+                                        <div><input type="number" name="currentPrice" value={baseConditions.currentPrice} onChange={handleBaseChange} className="w-full rounded-md border-gray-300 border p-2 text-sm" placeholder="平均售價 (Price)" /></div>
+                                        <div><input type="text" name="currentOccupancyOrSales" value={baseConditions.currentOccupancyOrSales} onChange={handleBaseChange} className="w-full rounded-md border-gray-300 border p-2 text-sm" placeholder="目前銷量 (Volume)" /></div>
+                                    </div>
+                                </section>
+
+                                {/* Step 2: Battlefield Tension */}
+                                <section className={`bg-white p-6 rounded-xl shadow-sm border border-gray-200 relative ${!brandInfo.positioning ? 'opacity-60' : ''}`}>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center"><span className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-200 text-gray-700 mr-3 text-sm font-bold">2</span>定義戰場張力 (Battlefield Tension)</h3>
+                                    <div className="ml-11">
+                                        <div className="flex flex-wrap gap-2 mb-4">
+                                            {[
+                                                { id: 'competitor', label: '⚔️ 強勢競品價格戰' },
+                                                { id: 'seasonality', label: '📉 季節性/檔期波動' },
+                                                { id: 'promotion', label: '🏷️ 平台促銷壓力' },
+                                                { id: 'crisis', label: '⚠️ 庫存過剩或公關危機' },
+                                                { id: 'new_product', label: '🆕 新品上市/舊品世代交替' }
+                                            ].map((type) => (
+                                                <button key={type.id} onClick={() => generateScenarioContext(type.id)} disabled={isGeneratingScenario} className={`px-3 py-2 text-sm font-medium rounded-lg border transition-all ${scenarioType === type.id ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
+                                                   {isGeneratingScenario && scenarioType === type.id && <Icons.RefreshCw className="animate-spin w-3 h-3 mr-1 inline"/>}
+                                                   {type.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <div className={`w-full p-4 border rounded-lg shadow-inner min-h-[120px] transition-colors ${isGeneratingScenario ? 'bg-gray-50 border-indigo-200' : 'bg-white border-gray-300'}`}>
+                                            {isGeneratingScenario ? <div className="flex items-center justify-center h-full text-indigo-500 py-8"><Icons.RefreshCw className="w-6 h-6 animate-spin mr-2" /> <span className="ml-2">生成戰場兩難中...</span></div> : 
+                                            <div>
+                                                {scenarioTension && <div className="mb-2 p-2 bg-yellow-50 text-yellow-800 text-sm font-bold border-l-4 border-yellow-400"><Icons.Scale /> 核心兩難：{scenarioTension}</div>}
+                                                <textarea value={scenarioDescription} onChange={(e) => setScenarioDescription(e.target.value)} placeholder="請點擊上方按鈕，讓 AI 生成戰場情報與決策兩難..." className="w-full h-24 outline-none bg-transparent text-sm text-gray-800 resize-y placeholder-gray-400" />
+                                            </div>}
+                                        </div>
+                                    </div>
+                                </section>
+
+                                {/* Step 3: Strategy War Room */}
+                                <section className={`bg-slate-100 p-8 rounded-xl border-2 border-slate-200 space-y-8 ${!brandInfo.positioning ? 'opacity-60' : ''}`}>
+                                    <div className="flex flex-col md:flex-row justify-between items-center gap-4 border-b border-gray-300 pb-4">
+                                        <div><h3 className="text-xl font-bold text-slate-800 flex items-center"><span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 text-white mr-3 text-sm font-bold">3</span>擬定策略劇本 (Strategic War Room)</h3></div>
+                                        <div className="flex gap-2">
+                                            <button onClick={exportStrategyDraft} className="flex items-center px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-bold shadow-sm"><Icons.Printer /> <span className="ml-2">匯出提案草稿</span></button>
+                                            <button onClick={handleAiBrainstorm} disabled={generatingStrategies} className="flex items-center px-4 py-2 text-sm rounded-lg border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 font-bold shadow-sm">{generatingStrategies ? <Icons.RefreshCw className="animate-spin w-4 h-4 mr-2" /> : <Icons.Sparkles className="w-4 h-4 mr-2" />} <span className="ml-2">AI 全局發想</span></button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="space-y-8">
+                                        {strategies.map((strategy, idx) => (
+                                            <div key={strategy.id} className="bg-white rounded-xl shadow-lg border border-gray-200 flex flex-col overflow-hidden relative group">
+                                                <div className={`px-6 py-4 flex items-center justify-between border-b ${idx === 0 ? 'bg-blue-50 border-blue-100' : idx === 1 ? 'bg-purple-50 border-purple-100' : 'bg-orange-50 border-orange-100'}`}>
+                                                    <div className="flex items-center gap-3 w-full">
+                                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm flex-shrink-0 ${idx === 0 ? 'bg-blue-600' : idx === 1 ? 'bg-purple-600' : 'bg-orange-500'}`}>{String.fromCharCode(65+idx)}</div>
+                                                        <div className="w-full mr-4">
+                                                            <h4 className={`text-xs font-bold uppercase tracking-wider mb-1 ${idx === 0 ? 'text-blue-800' : idx === 1 ? 'text-purple-800' : 'text-orange-800'}`}>{idx === 0 ? '防禦型 (Defensive)' : idx === 1 ? '進攻型 (Aggressive)' : '創新/側翼 (Innovative)'}</h4>
+                                                            <input type="text" value={strategy.name} onChange={(e) => handleStrategyChange(idx, 'name', e.target.value)} className="font-bold text-xl text-gray-900 bg-transparent border-b border-transparent focus:border-indigo-500 outline-none w-full" placeholder="在此輸入策略名稱..." />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="p-6 space-y-6">
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200"><label className="text-xs font-bold text-slate-500 uppercase mb-2 block flex items-center"><Icons.DollarSign /><span className="ml-1">價格變動</span></label><input type="text" value={strategy.priceChange} onChange={(e) => handleStrategyChange(idx, 'priceChange', e.target.value)} className="w-full font-medium text-gray-900 bg-white border border-gray-300 rounded p-2" placeholder="e.g. -10%..." /></div>
+                                                        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200"><label className="text-xs font-bold text-slate-500 uppercase mb-2 block flex items-center"><Icons.Target /><span className="ml-1">主打通路</span></label><input type="text" value={strategy.channelFocus} onChange={(e) => handleStrategyChange(idx, 'channelFocus', e.target.value)} className="w-full font-medium text-gray-900 bg-white border border-gray-300 rounded p-2" placeholder="e.g. 官網獨家..." /></div>
+                                                        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200"><label className="text-xs font-bold text-slate-500 uppercase mb-2 block flex items-center"><Icons.Zap /><span className="ml-1">配套價值</span></label><input type="text" value={strategy.promotionType} onChange={(e) => handleStrategyChange(idx, 'promotionType', e.target.value)} className="w-full font-medium text-gray-900 bg-white border border-gray-300 rounded p-2" placeholder="e.g. 送早餐..." /></div>
+                                                    </div>
+                                                    <div className="flex-1 flex flex-col">
+                                                        <div className="flex justify-between items-center mb-2">
+                                                            <label className="text-sm font-bold text-gray-700 flex items-center"><Icons.Edit3 /><span className="ml-2">戰略意圖與邏輯 (Strategic Intent)</span></label>
+                                                            <button onClick={() => handleOptimizeStrategy(idx)} disabled={optimizingStrategyId === idx || !strategy.priceChange} className="text-xs flex items-center px-2 py-1 bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200 transition-colors">{optimizingStrategyId === idx ? <Icons.RefreshCw className="animate-spin w-3 h-3 mr-1" /> : <Icons.Sparkles className="w-3 h-3 mr-1" />} <span className="ml-1">AI 深度擬定</span></button>
+                                                        </div>
+                                                        <textarea value={strategy.notes} onChange={(e) => handleStrategyChange(idx, 'notes', e.target.value)} rows="6" className="w-full text-base border border-gray-300 rounded-lg p-4 resize-y bg-white leading-relaxed shadow-sm" placeholder={optimizingStrategyId === idx ? "AI 正在為您撰寫專業戰略邏輯..." : "請詳細說明：為什麼這個策略能解決當下的兩難？"} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            </div>
+
+                            {/* RIGHT: Control */}
+                            <div className="lg:col-span-4 space-y-6">
+                                <div className="bg-white p-6 rounded-xl shadow-lg border border-indigo-100 sticky top-24">
+                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center justify-between">
+                                        <span className="flex items-center"><Icons.Settings /><span className="ml-2">AI 戰情室</span></span>
+                                        {apiKey && <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full flex items-center"><Icons.Link /><span className="ml-1">連線就緒</span></span>}
+                                    </h3>
+                                    
+                                    <div className="relative">
+                                        <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="貼上 Google Gemini API Key" className={`w-full rounded-md border p-2.5 mb-2 transition-colors ${apiKey ? 'border-green-400 bg-green-50/20' : 'border-gray-300'}`} />
+                                    </div>
+                                    {!apiKey && (
+                                        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md text-sm text-yellow-800">
+                                            <p className="font-bold flex items-center"><Icons.AlertTriangle /><span className="ml-1">尚未輸入 API Key</span></p>
+                                            <p className="mt-1">本模擬器需要 Google Gemini API 才能運作。</p>
+                                            <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-indigo-600 underline font-bold mt-2 block">👉 點此免費獲取 API Key</a>
+                                        </div>
+                                    )}
+                                    
+                                    <button onClick={runSimulation} disabled={loading || !scenarioDescription} className={`w-full py-4 px-4 border border-transparent rounded-lg shadow-md text-base font-bold text-white transition-all flex items-center justify-center ${loading || !scenarioDescription ? 'bg-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-indigo-600 to-indigo-800 hover:shadow-lg'}`}>
+                                        {loading ? <><Icons.RefreshCw className="animate-spin w-5 h-5 mr-2" /> 董事會激辯中...</> : <><Icons.Users /> <span className="ml-2">召開董事會模擬</span></>}
+                                    </button>
+                                    <p className="text-xs text-gray-400 text-center mt-3">模擬 CFO、CMO、Sales 三方視角與違憲審查</p>
+                                </div>
+
+                                <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                                    <strong className="text-amber-800 text-xs block mb-1">版權聲明</strong>
+                                    <p className="text-xs text-amber-700">Copyright © 2026 TONY STUDIO 霓光工作室. All Rights Reserved.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Results Section */}
+                        {simulationResult && (
+                            <section className="bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden animate-fade-in scroll-mt-20" id="results">
+                                <div className="bg-indigo-900 px-6 py-4 flex justify-between items-center text-white">
+                                    <h3 className="text-xl font-bold flex items-center"><Icons.PieChart /> <span className="ml-2">董事會決策報告</span></h3>
+                                    <button onClick={exportReport} className="flex items-center px-3 py-1 bg-indigo-700 rounded text-sm hover:bg-indigo-600"><Icons.FileText /> <span className="ml-1">匯出報告</span></button>
+                                </div>
+                                <div className="p-8 space-y-10">
+                                    {/* Winner */}
+                                    {boardDecision && (
+                                        <div className="bg-green-50 rounded-xl p-8 border-2 border-green-500 shadow-lg relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 p-6 opacity-10"><Icons.Award /></div>
+                                            <div className="relative z-10">
+                                                <div className="flex items-center mb-4"><span className="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mr-3">Board Decision</span><h2 className="text-3xl font-bold text-green-900">🏆 董事會首選：{simulationResult.strategy_comparison.find(s => s.id === boardDecision.winner_id)?.strategy_name || "未定"}</h2></div>
+                                                <div className="bg-white/60 p-6 rounded-lg backdrop-blur-sm border border-green-200 mb-4"><h4 className="text-sm font-bold text-green-800 uppercase tracking-wide mb-2 flex items-center"><Icons.Gavel /><span className="ml-2">勝出理由 (Why this strategy?)</span></h4><p className="text-lg text-gray-800 leading-relaxed font-medium">{boardDecision.reason}</p></div>
+                                                <div className="flex items-start"><Icons.AlertTriangle /><div className="ml-2"><span className="text-sm font-bold text-amber-800">執行風控重點：</span><span className="text-sm text-amber-900">{boardDecision.risk_mitigation}</span></div></div>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {/* Decision DNA */}
+                                    {decisionAnalysis && (
+                                        <div className="bg-gradient-to-r from-gray-50 to-indigo-50 rounded-xl p-6 border border-indigo-100 flex flex-col md:flex-row gap-6 items-center">
+                                            <div className="bg-white p-4 rounded-full shadow-md"><Icons.History /></div>
+                                            <div className="flex-1"><h4 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-1">決策 DNA 分析 (Decision Loop)</h4><div className="text-2xl font-bold text-indigo-900 mb-2">{decisionAnalysis.archetype}</div><p className="text-gray-700 text-sm"><span className="font-bold text-red-600">您的盲點：</span>{decisionAnalysis.blind_spot}</p><p className="text-gray-700 text-sm mt-1"><span className="font-bold text-green-600">教練建議：</span>{decisionAnalysis.advice}</p></div>
+                                        </div>
+                                    )}
+                                    {/* Strategy Cards */}
+                                    <div className="grid grid-cols-1 gap-6">
+                                        {simulationResult.strategy_comparison.map((res, idx) => (
+                                            <div key={idx} className={`border-2 rounded-xl p-6 relative overflow-hidden transition-all ${res.is_veto ? 'border-red-200 bg-red-50/50 opacity-80' : res.id === boardDecision?.winner_id ? 'border-green-500 bg-white shadow-xl ring-4 ring-green-100 transform scale-[1.01]' : 'border-gray-200 bg-white hover:shadow-lg'}`}>
+                                                {res.is_veto && <div className="absolute top-0 right-0 p-4 opacity-20 transform rotate-12 pointer-events-none"><span className="text-8xl font-black text-red-600 border-4 border-red-600 rounded p-2">VETO</span></div>}
+                                                <div className="flex justify-between items-start mb-6">
+                                                    <div>
+                                                        <h4 className="font-bold text-2xl text-gray-900 mb-2 flex items-center">{res.strategy_name}{res.id === boardDecision?.winner_id && <span className="ml-2 text-green-500"><Icons.CheckCircle /></span>}</h4>
+                                                        {res.is_veto ? <span className="inline-flex items-center px-3 py-1 rounded-full bg-red-600 text-white text-sm font-bold"><Icons.ShieldAlert /> <span className="ml-2">違憲否決：{res.veto_reason}</span></span> : <span className={`inline-block px-3 py-1 text-sm font-bold rounded-full ${res.id === boardDecision?.winner_id ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>{res.id === boardDecision?.winner_id ? '董事會決議：通過並優先執行' : '董事會決議：保留 (備案)'}</span>}
+                                                    </div>
+                                                </div>
+                                                {!res.is_veto && (
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                                        <div className="bg-gray-50 p-4 rounded-lg border-l-4 border-blue-500"><div className="font-bold text-blue-900 text-sm mb-1">{getIndustryContext(brandInfo.industry).boardRoles.cfo}</div><p className="text-sm text-gray-600 italic">"{res.board_debate?.cfo_view}"</p></div>
+                                                        <div className="bg-gray-50 p-4 rounded-lg border-l-4 border-purple-500"><div className="font-bold text-purple-900 text-sm mb-1">{getIndustryContext(brandInfo.industry).boardRoles.cmo}</div><p className="text-sm text-gray-600 italic">"{res.board_debate?.cmo_view}"</p></div>
+                                                        <div className="bg-gray-50 p-4 rounded-lg border-l-4 border-green-500"><div className="font-bold text-green-900 text-sm mb-1">{getIndustryContext(brandInfo.industry).boardRoles.sales}</div><p className="text-sm text-gray-600 italic">"{res.board_debate?.sales_view}"</p></div>
+                                                    </div>
+                                                )}
+                                                <div className="flex items-center justify-between pt-4 border-t border-gray-100 text-sm text-gray-500"><div className="flex gap-4"><span>預估營收：<strong className="text-gray-900">{renderMetric(res.financial_projection?.revenue)}</strong></span><span>預估獲利：<strong className="text-gray-900">{renderMetric(res.financial_projection?.profit)}</strong></span></div></div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Module4PricingSim />);
+    </script>
+</body>
+</html>
